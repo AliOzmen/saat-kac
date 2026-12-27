@@ -1,2 +1,9 @@
-# saat-kac
-Çocuklar için saat öğretme uygulaması
+# Saat kaç?
+
+Çocuklara analog ve dijital saati sıfırdan öğreten, Türkçe bir web uygulaması. Tablet için tasarlandı; hesap, reklam ve sunucu yok.
+
+- **Öğren:** Akrep ve yelkovandan başlayan dört adım adım ders (tam, yarım, çeyrek, beşer dakika).
+- **Saati oku / Saati kur:** Ders bitince açılan sorular, hataya göre ipuçları.
+- **Keşfet:** Kolları serbestçe çevirme.
+
+Bütün uygulama `index.html` içindedir, derleme adımı yoktur. `sw.js` internetsiz açılmayı sağlar. İlerleme yalnızca cihazın tarayıcısında tutulur.

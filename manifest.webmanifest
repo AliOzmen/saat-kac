@@ -1,0 +1,25 @@
+{
+ "name": "Saat kaç?",
+ "short_name": "Saat kaç?",
+ "description": "Çocuklar için saat öğretme uygulaması",
+ "lang": "tr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffd54a",
+ "theme_color": "#ffd54a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
