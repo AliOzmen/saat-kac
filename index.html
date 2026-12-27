@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Saat kaç?</title>
-<meta name="claude:search" content="Çocuklar için Türkçe saat öğretme oyunu. Çocuk büyük bir çalar saatin ibrelerini parmağıyla çevirir, dijital saati ve okunuşunu görür; sonra saati okuma ve saati kurma soruları çözer. Sıfırdan başlayan dört adım adım ders, dört seviye, ipuçları ve yıldızlar var. Learn to tell time, analog and digital clock game for kids.">
+<meta name="claude:search" content="Çocuklar için Türkçe saat öğretme oyunu. Çocuk büyük bir çalar saatin ibrelerini parmağıyla çevirir, dijital saati ve okunuşunu görür; sonra saati okuma ve saati kurma soruları çözer. Sıfırdan başlayan altı adım adım ders, tek tek dakikalar, 24 saatlik gösterim, ipuçları ve yıldızlar var. Learn to tell time, analog and digital clock game for kids.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#ffd54a"><meta name="apple-mobile-web-app-title" content="Saat kaç?">
@@ -44,8 +44,9 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);mi
 .lcd{background:#fff;color:var(--dark);border-radius:24px;padding:16px 24px 8px;font-size:clamp(64px,10vw,116px);text-align:center}
 .note{background:var(--soft);border-radius:16px;padding:12px 16px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.lv button{padding:6px 4px;font-size:16px;background:var(--soft);color:var(--ink)}
+.two>*{flex:1}
+.lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.lv button{padding:6px 2px;font-size:15px;background:var(--soft);color:var(--ink)}
 .lv button[aria-pressed=true]{background:#fff;color:var(--dark)}
 .lv button:disabled{opacity:.55}
 .dots{display:flex;gap:6px}.dots span{flex:1;height:10px;border-radius:9px;background:var(--soft)}
@@ -69,7 +70,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);mi
  #panel{justify-content:flex-start}
  .lcd{font-size:clamp(56px,14vw,96px)}
 }
-@media(max-width:480px){header{padding:10px 16px;gap:6px 12px}nav{order:3;width:100%}nav button{flex:1;padding:6px 2px;font-size:16px}.opts .dig{font-size:34px}}
+@media(max-width:480px){.lv{grid-template-columns:repeat(3,minmax(0,1fr))}header{padding:10px 16px;gap:6px 12px}nav{order:3;width:100%}nav button{flex:1;padding:6px 2px;font-size:16px}.opts .dig{font-size:34px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <header><h1>Saat kaç?</h1><nav id="nav" aria-label="Bölümler"></nav><div id="stars" aria-label="Yıldızlar"></div></header>
@@ -93,20 +94,29 @@ const nx=h=>h%12+1,pv=h=>(h+10)%12+1,part=m=>m===15?'çeyrek':num(m);
 const words=(h,m)=>m===0?num(h):m===30?(h===12?'yarım':num(h)+' buçuk'):m<30?`${PAST[h]} ${part(m)} geçiyor`:`${TO[nx(h)]} ${part(60-m)} var`;
 const cap=s=>s.charAt(0).toLocaleUpperCase('tr')+s.slice(1);
 const hm=t=>[Math.floor(mod(t,720)/60)||12,Math.floor(mod(t,60))];
-const dig=(h,m)=>`<b>${h}</b>:<i>${String(m).padStart(2,'0')}</i>`;
+const p2=n=>String(n).padStart(2,'0'),dig=(h,m,l)=>`<b>${l===6?p2(h):h}</b>:<i>${String(m).padStart(2,'0')}</i>`;
 /* ---- durum ---- */
-const LV=['','Tam','Yarım','Çeyrek','Beşer'],POOL=[[],[0],[30,30,0],[15,45,15,45,30,0],[5,10,20,25,35,40,50,55,15,45,30,0]];
+const LV=['','Tam','Yarım','Çeyrek','Beşer','Dakika','24 saat'],MAX=6,ALL=[1,2,3,4,5,6],POOL=[[],[0],[30,30,0],[15,45,15,45,30,0],[5,10,20,25,35,40,50,55,15,45,30,0],[...Array(60).keys()].filter(m=>m%5),[0,30,15,45,10,20,40,50,7,12,23,38,47,53]];
 const KEY='saat-kac-v1',ROUND=8;
 const P0={open:1,lvl:1,stars:0,les:0,hist:{},weak:{}};let P={...P0};
-try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(P.placed&&!P.les)P.les=P.open;P.placed=false}catch{}
+try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(P.placed&&!P.les)P.les=P.open;P.placed=false;
+ /* önceki sürümde 4. seviyeyi bitirenlere 5. ders açık gelir */
+ if(P.open===4&&(P.hist[4]||[]).length===10&&P.hist[4].filter(Boolean).length>=8)P.open=5}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
 let G={tab:'ogren',voice:false,t:10*60+10,step:5,mins:true,r:{}},anim=0,ask=false;
 const box=()=>G.tab==='kesfet'?G:G.r[G.tab];
 /* ---- soru üretimi ---- */
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1],shuf=a=>{for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 function pickMin(l){const bag=POOL[l].flatMap(m=>Array(1+Math.min(3,P.weak[m]||0)).fill(m));return bag[R(bag.length)]}
-function options(h,m,l,kind){
- const c=shuf([[pv(h),m],[(m/5)||12,h*5%60],[h,mod(60-m,60)],[pv(h),mod(60-m,60)]]);c.unshift([nx(h),m]);
+const period=H=>H<5||H>=22?'Gece':H<12?'Sabah':H<13?'Öğlen':H<18?'Öğleden sonra':'Akşam';
+const qt=q=>(q.H??q.h%12)*60+q.m;
+function options(h,m,l,kind,H){
+ if(l===6){
+  const c=shuf(kind==='digit'?[H>12?[h,m]:[H+12,m],[H+1,m],[H,mod(60-m,60)],...(H>12?[[H-2,m]]:[[H-1,m]])]:[[nx(h),m],[pv(h),m],[h,mod(60-m,60)],...(H>12?[[H%10||10,m]]:[])]);
+  const out=[[kind==='digit'?H:h,m]];for(const o of c)if(out.length<4&&!out.some(x=>same(x,o)))out.push(o);
+  while(out.length<4){const o=[(out[0][0]+R(8)+1)%(kind==='digit'?23:12)+1,m];if(!out.some(x=>same(x,o)))out.push(o)}
+  return shuf(out)}
+ const c=shuf([[pv(h),m],[Math.round(m/5)||12,h*5%60],[h,mod(60-m,60)],[pv(h),mod(60-m,60)]]);c.unshift([nx(h),m]);if(l===5)c.unshift([h,mod(m+(m%5===4?-1:1),60)],[h,mod(m+(m<30?5:-5),60)]);
  while(c.length<30)c.push([1+R(12),POOL[l][R(POOL[l].length)]]);
  const out=[[h,m]];
  for(const o of c)if(out.length<4&&!out.some(x=>same(x,o))&&(kind==='digit'||POOL[l].includes(o[1])))out.push(o);
@@ -117,47 +127,64 @@ function question(r){
  let kind;
  if(r.mode==='basla')kind=r.n%2?'setd':'digit';
  else if(r.mode==='oku')kind=['digit','word','key','word'][r.n%4];
- else kind=r.n%2?'setw':'setd';
- r.q={h,m,kind,opts:kind==='digit'||kind==='word'?options(h,m,l,kind):null};
+ else kind=r.n%2&&l<6?'setw':'setd';
+ if(l===6&&kind==='word')kind='word24';
+ const H=l===6?(R(4)?13+R(10):6+R(6)):undefined;if(H)h=H%12||12;
+ r.q={h,m,H,kind,opts:/^(digit|word)/.test(kind)?options(h,m,l,kind,H):null};
+ r.q.ans=H&&/digit|key/.test(kind)?[H,m]:[h,m];
  Object.assign(r,{tries:0,done:false,bad:[],typed:'',msg:'',help:false,zone:false});
- r.t=h%12*60+m;
- if(kind.startsWith('set')){const a=r.t;do{r.t=R(12)*60+R(12)*5}while(r.t===a||r.t%60===m&&m)}}
+ r.t=qt(r.q);
+ if(kind.startsWith('set')){const a=r.t;do{r.t=R(12)*60+R(12)*5}while(r.t===a%720||r.t%60===m&&m)}}
 function start(mode,lvl){const r=G.r[mode]={mode,lvl,n:0,res:[],end:false};question(r);G.tab=mode;draw()}
 /* ---- ipuçları ---- */
 function hint(q,a){
+ if(q.H){const {H,h,m}=q,late=H>12;
+  if(/digit|key/.test(q.kind)){
+   if(a[1]===m){
+    if(late&&a[0]===h)return `${period(H)} dijital saat saymaya devam eder. Akrebin gösterdiği saate 12 ekle: ${h} + 12.`;
+    if(late&&a[0]===H-2)return `Saate 10 değil, 12 ekliyoruz: ${h} + 12.`;
+    if(!late&&a[0]===H+12)return 'Şimdi sabah. Sabah saatlerine 12 eklenmez.'}
+   if(a[1]===m&&a[0]===H)return '';
+   a=[a[0]%12||12,a[1]]
+  }else if(a[0]!==h)return late?`12 sayısından büyükse 12 çıkar: ${H} − 12 = ${h}. ${q.kind==='word24'&&m>30?`Akrep ${h} sayısını geçmiş, ${nx(h)} sayısına gidiyor.`:`Akrep ${m?`${h} sayısını geçmiş olmalı`:`${h} sayısında olmalı`}.`}`:`Sabah saati ${h}. Akrep ${m?`${h} sayısını geçmiş`:`${h} sayısında`} olmalı.`;
+  else if(q.kind==='word24')return m>30?`Saat doğru. Yeni saate kaç dakika kaldı? 60 − ${m} kaç eder?`:`Saat doğru. İki noktadan sonrası dakikadır: ${m}.`}
  const {h,m}=q,set=q.kind.startsWith('set'),hOK=a[0]===h,mOK=a[1]===m;
  if(!hOK&&!mOK&&a[0]===((m/5)||12)&&a[1]===h*5%60)return 'Kolları karıştırdın galiba. Kısa kırmızı kol akrep, saati gösterir. Uzun mavi kol yelkovan, dakikayı gösterir.';
  if(mOK){
   if(!set)return m===0?'Dakika doğru. Şimdi kısa kırmızı kola bak: hangi sayıyı gösteriyor?':`Dakika doğru. Akrep ${h} ile ${nx(h)} arasında. Hangi saati geçti, hangisine daha varmadı?`;
   if(q.kind==='setw'&&m>30)return `Yelkovan doğru yerde. “${cap(TO[nx(h)])} var” demek, saat daha ${num(nx(h))} olmadı demek. Akrep ${nx(h)} sayısına varmadan durmalı.`;
   return m===0?'Yelkovan doğru yerde. Şimdi kısa kırmızı kolu saatin sayısına getir.':`Yelkovan doğru yerde. Akrep ${h} sayısını geçmiş ama ${nx(h)} sayısına varmamış olmalı.`}
+ const f=m-m%5,k=m%5;
  const lead=hOK?'Saat doğru. ':'Önce uzun mavi kola bak. ';
  if(m===0)return lead+(set?'Tam saatlerde yelkovan 12 sayısının üstünde durur.':'Yelkovan 12 sayısının üstünde, yani saat tam.');
  if(m===30)return lead+(set?'Yarım saat 30 dakikadır. Yelkovan yolun yarısına, 6 sayısına gelir.':'Yelkovan 6 sayısında, turun yarısını bitirmiş.');
+ if(q.kind==='setw'&&m>30)return lead+`Yelkovan 12 sayısına ${60-m} dakika kala durmalı. 12 sayısından geriye doğru say.`;
+ if(k)return lead+(!f?'12 sayısından başla, küçük çizgileri tek tek say.':set?`Önce beşer sayıp ${f} dakikaya gel. Sonra ${k} küçük çizgi daha ilerle.`:'Yelkovandan önceki sayıya kadar beşer say. Sonra küçük çizgileri tek tek ekle.');
  return lead+(set?'12 sayısından başla ve beşer beşer say. Her sayı 5 dakika eder.':`Yelkovan ${m/5} sayısında. 12 sayısından başlayıp beşer beşer say.`)}
-const explain=({h,m})=>m===0?`Yelkovan 12 sayısında, akrep ${h} sayısında. Dakika yok, saat tam.`:`Akrep ${h} sayısını geçti, ${nx(h)} sayısına varmadı. Yelkovan ${m/5} sayısında: ${m} dakika.`;
+const more=(H,h)=>H>12?` ${period(H)} olduğu için ${h} + 12 = ${H}.`:'';
+const explain=({h,m,H})=>m===0?`Yelkovan 12 sayısında, akrep ${h} sayısında. Dakika yok, saat tam.`+more(H,h):`Akrep ${h} sayısını geçti, ${nx(h)} sayısına varmadı. `+(m%5===0?`Yelkovan ${m/5} sayısında: ${m} dakika.`:m<5?`Yelkovan 12 sayısını ${m} çizgi geçti: ${m} dakika.`:`Yelkovan ${(m-m%5)/5} sayısını ${m%5} çizgi geçti: ${m-m%5} ve ${m%5}, ${m} dakika.`)+more(H,h);
 /* ---- yanıt ---- */
 function answer(a){
  const r=box(),q=r.q;if(r.done||anim)return;
- const ok=same(a,[q.h,q.m]);
+ const ok=same(a,q.ans);
  if(ok){r.done=true;r.right=true;r.msg=r.tries||r.mode==='basla'?'Doğru!':'Doğru, bir yıldız kazandın!';hop()}
  else{r.tries++;r.bad.push(a);r.typed='';
   if(r.mode==='basla'||r.tries>1){r.done=true;r.right=false;r.msg=explain(q)}
-  else{r.msg=hint(q,a);if(a[1]!==q.m)r.help=true;if(a[0]!==q.h&&!q.kind.startsWith('set'))r.zone=true}}
+  else{r.msg=hint(q,a);if(a[1]!==q.m)r.help=true;if(a[0]!==q.ans[0]&&!/^set|24$/.test(q.kind))r.zone=true}}
  if(r.done){const first=ok&&r.tries===0;r.res.push(first);
   if(r.mode!=='basla'){const l=r.lvl;P.hist[l]=[...(P.hist[l]||[]),first].slice(-10);
    P.weak[q.m]=Math.max(0,Math.min(3,(P.weak[q.m]||0)+(first?-1:1)));if(first)P.stars++;save()}}
  draw();
- if(r.done&&!ok){const to=q.h%12*60+q.m;move(r,to-q.m-(q.m?0:60),to)}}
+ if(r.done&&!ok){const to=qt(q);move(r,to-q.m-(q.m?0:60),to)}}
 function next(){
  const r=box();r.n++;
  if(r.mode==='basla'){
   const pair=r.res.slice(-2),fail=r.res.length%2===0&&pair.includes(false);
-  if(fail||r.n===8){r.end=true;P.open=Math.max(P.open,r.lvl);P.les=Math.max(P.les,r.lvl-1);P.lvl=r.lvl;save();return draw()}
+  if(fail||r.n===2*MAX){r.end=true;P.open=Math.max(P.open,r.lvl);P.les=Math.max(P.les,r.lvl-1);P.lvl=r.lvl;save();return draw()}
   if(r.n%2===0)r.lvl++;
  }else if(r.n===ROUND){
   r.end=true;const x=P.hist[r.lvl]||[];r.up=false;
-  if(x.length===10&&x.filter(Boolean).length>=8){r.master=true;if(P.open===r.lvl&&r.lvl<4){P.open++;r.up=P.les<P.open}}
+  if(x.length===10&&x.filter(Boolean).length>=8){r.master=true;if(P.open===r.lvl&&r.lvl<MAX){P.open++;r.up=P.les<P.open}}
   save();if(r.res.filter(Boolean).length>=6)hop();return draw()}
  question(r);draw()}
 function move(o,a,b){
@@ -166,11 +193,11 @@ function move(o,a,b){
  const t0=performance.now(),d=1800;
  const f=n=>{const k=Math.min(1,(n-t0)/d),e=k*k*(3-2*k);o.t=mod(a+(b-a)*e,1440);if(k<1)anim=requestAnimationFrame(f);else{anim=0;o.t=mod(b,1440)}clock()};
  anim=requestAnimationFrame(f)}
-function stop(){cancelAnimationFrame(anim);if(anim){anim=0;const r=box();if(r&&r.q)r.t=r.q.h%12*60+r.q.m;else if(G.tab==='ogren'&&stp(r).go)r.t=stp(r).go[0]%12*60+stp(r).go[1]}}
+function stop(){cancelAnimationFrame(anim);if(anim){anim=0;const r=box();if(r&&r.q)r.t=qt(r.q);else if(G.tab==='ogren'&&stp(r).go)r.t=abs(r,stp(r).go)}}
 function hop(){const b=$('bird');b.classList.remove('hop');void b.getBoundingClientRect();b.classList.add('hop')}
 /* ---- dersler: her adımda tek bir yeni fikir, çocuk yapınca ilerler ---- */
-const LN=['','Tam saatler','Yarım saatler','Çeyrek saatler','Beşer dakikalar'];
-/* s: söz, t: saat, h/m: kol görünür mü, ml: dakika sayıları, d: dijital, w: okunuş, z: akrebin bölgesi, a: yelkovanın yolu
+const LN=['','Tam saatler','Yarım saatler','Çeyrek saatler','Beşer dakikalar','Tek tek dakikalar','24 saatlik dijital saat'];
+/* s: söz, t: saat, h/m: kol görünür mü, ml: dakika sayıları, d: dijital, w: okunuş, st: kolun adımı, z: akrebin bölgesi, a: yelkovanın yolu
    görev -> go:[saat,dakika] kolu götür (mv: oynayan kollar) | tap: sayıya dokun | pick:[doğru, yanlışlar…] | spin: tam tur */
 const A=1,LES=[null,[
  {s:'Merhaba! Bu bir saat. Saate bakınca kahvaltı, okul ve uyku zamanını anlarız. Şimdi onu okumayı öğreneceğiz.',t:[8,0]},
@@ -217,27 +244,55 @@ const A=1,LES=[null,[
  {s:'Dijital saat ise hep baştan sayar. Altıdan sonra 40 dakika geçti, 6:40 yazar.',t:[6,40],h:A,m:A,ml:A,a:A,d:A,w:A},
  {s:'Kolları çevir, saat dokuza on var olsun.',t:[6,0],h:A,m:A,ml:A,d:A,go:[8,50],mv:'hhmh',no:'Yelkovan 12 sayısına 10 dakika kala dursun. Akrep 9 sayısına yaklaşsın ama varmasın.'},
  {s:'Dijital saatte hangisi yazar?',t:[4,25],h:A,m:A,pick:['4:25','5:20','4:05'],no:'12 sayısından başla, yelkovana kadar beşer beşer say.'}
+],[
+ {s:'Büyük sayıların arasında küçük çizgiler var. Her küçük çizgi 1 dakikadır.',t:[4,0],h:A,m:A,ml:A,d:A},
+ {s:'Yelkovanı 3 küçük çizgi ilerlet ve say: 1, 2, 3.',t:[4,0],h:A,m:A,ml:A,a:A,d:A,go:[4,3],mv:'mh',st:1,no:'Mavi sayı 03 olsun. Düğmelerle tek tek de ilerletebilirsin.'},
+ {s:'Hepsini tek tek saymak uzun sürer. Önce beşer say: 5, 10. Sonra çizgileri ekle: 11, 12.',t:[4,12],h:A,m:A,ml:A,a:A,d:A},
+ {s:'Dijital saatte hangisi yazar?',t:[4,23],h:A,m:A,ml:A,pick:['4:23','4:20','4:28'],no:'Önce beşer say: 5, 10, 15, 20. Sonra kaç çizgi daha var?'},
+ {s:'Şimdi zor bir saat kuralım. Önce yelkovanı 10 sayısına götür.',t:[4,30],h:A,m:A,ml:A,a:A,d:A,go:[4,50],mv:'mh',no:'5, 10, 15 diye say, 50 olunca dur.'},
+ {s:'3 küçük çizgi daha ilerlet: 51, 52, 53.',t:[4,50],h:A,m:A,ml:A,a:A,d:A,go:[4,53],mv:'mh',st:1,no:'Mavi sayı 53 olsun. Düğmelerle tek tek de ilerletebilirsin.'},
+ {s:'Dijital saat 4:53 yazar. Akrep 5 sayısına çok yakın ama daha varmadı. Bu yüzden saat hâlâ 4.',t:[4,53],h:A,m:A,z:A,d:A},
+ {s:'Saat beş olmasına kaç dakika kaldı? 2 küçük çizgi ve 5 dakika, toplam 7. Saat beşe yedi var.',t:[4,53],h:A,m:A,ml:A,l:A,w:A},
+ {s:'Bu saat nasıl okunur?',t:[8,56],h:A,m:A,ml:A,pick:['Dokuza dört var','Sekize dört var','Dokuzu dört geçiyor'],no:'Akrep hangi sayıya yaklaşıyor? 12 sayısına kaç çizgi kaldı?'},
+ {s:'Kolları çevir, saat ikiyi on yedi geçiyor olsun.',t:[5,0],h:A,m:A,ml:A,d:A,go:[2,17],mv:'hhmh',st:1,no:'Önce yelkovanı 15 dakikaya, sonra 2 çizgi daha götür. Akrep 2 sayısını biraz geçsin.'},
+ {s:'Dijital saatte hangisi yazar?',t:[10,41],h:A,m:A,pick:['10:41','11:41','10:46'],no:'Akrep hangi sayıyı geçti? Sonra dakikaları önce beşer, sonra tek tek say.'}
+],[
+ {s:'Bir gün 24 saattir. Akrep saati günde iki kez dolaşır: önce gece yarısından öğlene, sonra öğlenden gece yarısına.',t:[8,0],h:A,m:A},
+ {s:'Sabah saat sekiz. Güneş yeni doğdu, kahvaltı zamanı.',t:[8,0],h:A,m:A,d:A,w:A},
+ {s:'Akşam saat sekiz. Kollar aynı yerde ama hava karardı. Dijital saat karışmasın diye 20:00 yazar.',t:[20,0],h:A,m:A,d:A,w:A},
+ {s:'Öğlen saat 12 olur. Dijital saat 1 ile yeniden başlamaz, saymaya devam eder: 13, 14, 15.',t:[13,0],h:A,m:A,d:A,w:A},
+ {s:'Akrebi sağa doğru çevir ve dijital saati izle. Öğleden sonra dört olsun.',t:[13,0],h:A,m:A,d:A,go:[16,0],mv:'hh',no:'Dijital saat 16:00 yazsın. Akrebi sağa doğru çevir.'},
+ {s:'Kolay yolu şu: öğleden sonraki saate 12 ekle. 4 + 12 = 16.',t:[16,0],h:A,m:A,d:A,w:A},
+ {s:'Öğleden sonra saat üç. Dijital saatte hangisi yazar?',t:[15,0],h:A,m:A,pick:['15:00','13:00','03:00'],no:'3 + 12 kaç eder?'},
+ {s:'Tersi de olur. 12 sayısından büyükse 12 çıkar: 19 − 12 = 7. Akşam yedi.',t:[19,0],h:A,m:A,d:A,w:A},
+ {s:'Dijital saat 21:30 yazıyor. Saat kaç?',t:[21,30],d:A,pick:['Akşam dokuz buçuk','Akşam on bir buçuk','Akşam bir buçuk'],no:'21 − 12 kaç eder?'},
+ {s:'Dakikalar hiç değişmez. 16:53, öğleden sonra 4:53 demek. Beşe yedi var diye okuruz.',t:[16,53],h:A,m:A,z:A,d:A,w:A},
+ {s:'Kolları çevir, dijital saat 16:53 yazsın.',t:[15,30],h:A,m:A,ml:A,d:A,go:[16,53],mv:'hhmh',st:1,no:'Yelkovan 53 dakikada, akrep 4 ile 5 arasında olsun. Dijital saatte 16 görünsün.'},
+ {s:'Hava karardı. Dijital saatte hangisi yazar?',t:[19,20],h:A,m:A,pick:['19:20','17:20','07:20'],no:'Akrep 7 sayısını geçti ve şimdi akşam. 7 + 12 kaç eder?'},
+ {s:'Gece yarısı dijital saat 00:00 yazar. Gün biter, yeni gün başlar.',t:[0,0],h:A,m:A,d:A,w:A}
 ]];
+const abs=(r,a)=>(r.lvl===6?a[0]:a[0]%12)*60+a[1],now=r=>r.lvl===6?[Math.floor(r.t/60),Math.floor(r.t%60)]:hm(r.t);
 const stp=r=>LES[r.lvl][r.i],waits=q=>q.go||q.tap||q.pick||q.spin;
-const nextLes=()=>Math.min(4,P.les+1,P.open),quizLvl=()=>Math.min(P.lvl,P.les);
+const nextLes=()=>Math.min(MAX,P.les+1,P.open),quizLvl=()=>Math.min(P.lvl,P.les);
 function lesson(l){G.tab='ogren';G.r.ogren={lvl:l,i:0};enter()}
-function enter(){const r=G.r.ogren,q=stp(r);Object.assign(r,{t:q.t[0]%12*60+q.t[1],ok:!waits(q),msg:'',spun:0,miss:0,bad:[],end:false});
+function enter(){const r=G.r.ogren,q=stp(r);Object.assign(r,{t:abs(r,q.t),ok:!waits(q),msg:'',spun:0,miss:0,bad:[],end:false});
  if(q.pick)r.opts=shuf([...q.pick]);draw();speak(q.s)}
 function pass(r){r.ok=true;r.bad=[];r.msg=['Aferin!','Harika!','Çok güzel!'][r.i%3];hop();draw();speak(r.msg)}
 function miss(r){r.miss++;r.msg=stp(r).no;draw();speak(r.msg)}
 function release(){const r=box();if(G.tab!=='ogren'||r.ok)return;const q=stp(r);
  if(q.spin){if(r.spun>0){r.msg='Güzel gidiyor. 12 sayısına kadar çevirmeye devam et.';return draw()}r.spun=0;r.t=q.t[0]*60;return miss(r)}
- if(q.go){const n=hm(r.t);if(same(n,q.go))pass(r);else if(q.mv.length<3||n[1]===q.go[1]||r.miss)miss(r);else{r.miss++;r.msg='Güzel. Öbür kolu da ayarla.';draw()}}}
+ if(q.go){const n=now(r);if(same(n,q.go))pass(r);else if(q.mv.length<3||n[1]===q.go[1]||r.miss)miss(r);else{r.miss++;r.msg='Güzel. Öbür kolu da ayarla.';draw()}}}
 let voice=null;const synth=window.speechSynthesis,findVoice=()=>{try{voice=synth?.getVoices().find(v=>/^tr/i.test(v.lang))||null}catch{}};
 findVoice();synth?.addEventListener?.('voiceschanged',()=>{const had=voice;findVoice();if(!had&&voice)draw()});
 function speak(x,force){if(!voice||!(G.voice||force))return;try{synth.cancel();const u=new SpeechSynthesisUtterance(x.replace(/(\d+):(\d+)/g,'$1 $2'));u.voice=voice;u.lang='tr-TR';u.rate=.9;synth.speak(u)}catch{}}
 function lessonPanel(r){
- const lv=`<div class="lv">${[1,2,3,4].map(l=>B('les:'+l,`${l}. ${LV[l]}`,'',`aria-pressed="${l===r.lvl}" ${l>Math.max(P.open,1)?`disabled aria-label="${LN[l]}, kilitli"`:''}`)).join('')}</div>`;
+ const lv=`<div class="lv">${ALL.map(l=>B('les:'+l,LV[l],'',`aria-pressed="${l===r.lvl}" ${l>Math.max(P.open,1)?`disabled aria-label="${LN[l]}, kilitli"`:''}`)).join('')}</div>`;
  if(r.end)return lv+`<h2>${r.lvl}. dersi bitirdin!</h2><p>Şimdi öğrendiklerini sorularla deneyelim. Yanılırsan ipucu veririm.</p>${B('prac:kur','Saati kurarak dene','go')}${B('prac:oku','Saati okuyarak dene')}${B('les:'+r.lvl,'Dersi bir daha izle','link')}`;
  const q=stp(r),n=LES[r.lvl].length;
  return lv+`<div class="dots" role="img" aria-label="Adım ${r.i+1} / ${n}">${LES[r.lvl].map((_,i)=>`<span class="${i<r.i?'y':i===r.i?'c':''}"></span>`).join('')}</div>
  ${q.d?'<div class="lcd dig" id="live"></div>':''}<h2 class="say">${q.s}</h2>${q.w?'<p class="note read" id="say"></p>':''}
  ${q.pick?`<div class="opts ${r.opts.length===2?'':'one'}">${r.opts.map((o,i)=>B('pick:'+i,/^\d+:/.test(o)?dig(...o.split(':')):o,(/^\d/.test(o)?'dig ':'')+(r.ok&&o===q.pick[0]?'ok':r.bad.includes(o)?'no':''),r.ok||r.bad.includes(o)?'disabled':'')).join('')}</div>`:''}
+ ${r.ok?'':nudge()}
  ${r.msg?`<p class="note"><strong>${r.msg}</strong></p>`:''}
  ${r.ok?B('fwd',r.i<n-1?'Devam':'Dersi bitir','go'):q.go&&r.miss>1?B('demo','Bana göster'):''}
  <div class="row">${r.i?B('back','Geri','link'):''}${voice?B('voice','Sesli anlat','sw',`aria-pressed="${G.voice}"`):''}${r.lvl===1&&!r.i?B('place','Biraz biliyorum, seviyemi bul','link'):''}</div>`}
@@ -258,11 +313,11 @@ const SKY=[[0,'#0d1440','#27306e'],[5,'#2b2f73','#e58a6d'],[7,'#5bb8ee','#ffe0a8
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
 const wedge=(a,b,r)=>`M200 235L${xy(a,r)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${xy(b,r)}Z`;
 function clock(){
- const o=box(),t=o.t,free=G.tab==='kesfet',H=free?t/60:7;
+ const o=box(),t=o.t,free=G.tab==='kesfet',six=o.lvl===6&&!o.gate,H=free||six&&G.tab==='ogren'?t/60:six&&o.q?o.q.H+.5:7;
  $('hh').setAttribute('transform',`rotate(${mod(t,720)/2} 200 235)`);$('mh').setAttribute('transform',`rotate(${mod(t,60)*6} 200 235)`);
  const [h,m]=hm(t);$('hh').setAttribute('aria-valuenow',h);$('mh').setAttribute('aria-valuenow',m);
  const L=G.tab==='ogren'?(o.end?{h:1,m:1}:stp(o)):null,vis=(i,v)=>$(i).style.display=v?'':'none';
- vis('ml',L?L.ml:free?G.mins:o.help||o.done);vis('hh',!L||L.h);vis('mh',!L||L.m);
+ vis('ml',L?L.ml:free?G.mins:o.help||o.done);const blind=!free&&o.q?.kind==='word24'&&!o.done&&!o.end;vis('hh',L?L.h||L.pick&&o.ok:!blind);vis('mh',L?L.m||L.pick&&o.ok:!blind);
  const z=L?L.z:o.zone&&!o.done;vis('zone',z);if(z)$('zone').setAttribute('d',wedge(h%12*30,h%12*30+30,92));
  const mm=mod(t,60),v=L&&(L.a&&mm?[0,mm*6]:L.l&&mm?[mm*6,360]:null);vis('arc',v);if(v)$('arc').setAttribute('d',wedge(...v,126));
  let i=0;while(H>=SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],k=(H-a[0])/(b[0]-a[0]);
@@ -271,15 +326,16 @@ function clock(){
  n.left=8+84*p+'%';n.top=34-26*Math.sin(p*Math.PI)+'%';n.background=day?'#ffd83d':'radial-gradient(circle at 34% 36%,transparent 0 48%,#fff3c4 50%)';
  const dk=H<5||H>=21?1:H<7?(7-H)/2:H>17?(H-17)/4:0;
  $('h1').setAttribute('fill',mix('#7cc56a','#22406a',dk));$('h2').setAttribute('fill',mix('#3f9b52','#152c50',dk));
- const l=$('live'),y=$('say');if(l)l.innerHTML=dig(h,m);if(y)y.textContent='Saat '+words(h,m);{if(free)$('day').textContent=dayText(t)}}
-const dayText=t=>{const H=Math.floor(t/60),n=H<5||H>=22?'Gece':H<12?'Sabah':H<14?'Öğle':H<18?'Öğleden sonra':'Akşam',d=`${String(H).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
- return `${n}. Dijital saatlerde ${d} yazar.`+(H%12===0&&Math.floor(t%60)===30?' Yarım yerine “on iki buçuk” da denir.':'')};
+ const l=$('live'),y=$('say');const h24=six||free&&G.h24,H0=Math.floor(t/60);if(l)l.innerHTML=h24?dig(H0,m,6):dig(h,m);if(y)y.textContent=six?`${period(H0)} ${words(h,m)}`:'Saat '+words(h,m);{if(free)$('day').textContent=dayText(t)}}
+const dayText=t=>{const H=Math.floor(t/60),n=period(H),d=`${String(H).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+ return `${n}. `+(G.h24?`12 saatlik gösterimde ${H%12||12}:${p2(Math.floor(t%60))} yazar.`:`24 saatlik dijital saat ${d} yazar.`)+(H%12===0&&Math.floor(t%60)===30?' Yarım yerine “on iki buçuk” da denir.':'')};
 /* ---- ibre sürükleme ---- */
 const canMove=()=>!anim&&(G.tab==='ogren'?!box().ok&&!!stp(box()).mv&&!box().end:G.tab==='kesfet'||(box().q?.kind.startsWith('set')&&!box().done&&!box().end));
-const stepOf=()=>G.tab==='kesfet'?G.step:5;
+const stepOf=()=>G.tab==='kesfet'?G.step:G.tab==='ogren'?stp(box()).st||5:box().lvl>4?1:5;
+const nudge=()=>canMove()&&stepOf()===1?`<div class="row two">${B('nud:-1','1 dakika geri')}${B('nud:1','1 dakika ileri')}</div>`:'';
 let held=null;
 function turn(which,deg){const o=box(),m=mod(o.t,60),s=stepOf();
- if(which==='mh'){const n=Math.round(deg/6/s)*s%60;const d=mod(n-m+30,60)-30;const q=G.tab==='ogren'?stp(o):{};
+ if(which==='mh'){const n=mod(Math.round(deg/6/s)*s,60);const d=mod(n-m+30,60)-30;const q=G.tab==='ogren'?stp(o):{};
   /* tek kollu derste saat değişmesin diye dakika 12 sayısını aşmaz */
   o.t=q.go&&q.mv==='mh'?Math.floor(o.t/60)*60+n:mod(o.t+d,1440);
   if(q.spin&&(o.spun+=d)>=60){held=null;o.t=q.t[0]*60+60;return pass(o)}}
@@ -293,11 +349,11 @@ C.addEventListener('pointerdown',e=>{const o=box();if(G.tab==='ogren'&&!o.end&&!
  const t=box().t,a=far(p,mod(t,720)/2,87),b=far(p,mod(t,60)*6,125);const v=G.tab==='ogren'?stp(o).mv:'';held={w:v.length===2?v:a<=b?'hh':'mh',id:e.pointerId};C.setPointerCapture(e.pointerId)});
 C.addEventListener('pointermove',e=>{if(held&&held.id===e.pointerId){const p=pt(e);if(p.r>14)turn(held.w,p.d)}});
 for(const x of['pointerup','pointercancel'])C.addEventListener(x,e=>{if(held&&held.id===e.pointerId){held=null;release()}});
-C.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!k||!canMove())return;e.preventDefault();const o=box();if(G.tab==='ogren'&&!stp(o).mv.includes(e.target.id))return;if(o.spun!==undefined)o.spun+=k*5;o.t=mod(o.t+k*(e.target.id==='hh'?60:stepOf()),1440);clock();if(G.tab==='ogren'){const q=stp(o);if(q.spin?o.spun>=60:same(hm(o.t),q.go))pass(o)}});
+C.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!k||!canMove())return;e.preventDefault();const o=box();if(G.tab==='ogren'&&!stp(o).mv.includes(e.target.id))return;if(o.spun!==undefined)o.spun+=k*5;o.t=mod(o.t+k*(e.target.id==='hh'?60:stepOf()),1440);clock();if(G.tab==='ogren'){const q=stp(o);if(q.spin?o.spun>=60:same(now(o),q.go))pass(o)}});
 /* ---- çizim: panel ---- */
 const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.800 3.100 6.600 7.200 .9-5.300 4.900 1.400 7.100L12 17.800l-6.400 3.500L7 14.200 1.700 9.300l7.200-.9Z" fill="${on?'#ff7a1a':'none'}" stroke="${on?'#b84a00':'currentColor'}" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
 const B=(a,txt,cls='',more='')=>`<button id="b-${a.replace(/\W/g,'-')}" data-a="${a}" class="${cls}" ${more}>${txt}</button>`;
-const levels=r=>`<div class="lv">${[1,2,3,4].map(l=>B('lvl:'+l,`${l}. ${LV[l]}`,'',`aria-pressed="${l===r.lvl}" ${l>Math.min(P.open,P.les)?'disabled aria-label="'+LV[l]+', kilitli"':''}`)).join('')}</div>`;
+const levels=r=>`<div class="lv">${ALL.map(l=>B('lvl:'+l,LV[l],'',`aria-pressed="${l===r.lvl}" ${l>Math.min(P.open,P.les)?'disabled aria-label="'+LV[l]+', kilitli"':''}`)).join('')}</div>`;
 function draw(){
  const T=G.tab;$('nav').innerHTML=[['ogren','Öğren'],['oku','Saati oku'],['kur','Saati kur'],['kesfet','Keşfet']].map(([k,n])=>B('tab:'+k,n,'',`aria-current="${k===T}"`)).join('');
  $('stars').innerHTML=star(1)+P.stars;
@@ -307,48 +363,49 @@ function draw(){
  else if(T==='kesfet'){
   s=`<div class="lcd dig" id="live"></div><h2 id="say"></h2><p id="day"></p>
   <p class="note">Kırmızı kısa kol <strong>akrep</strong>, saati gösterir. Mavi uzun kol <strong>yelkovan</strong>, dakikayı gösterir. İkisini de parmağınla çevirebilirsin.</p>
-  <div class="row">${B('step','Tek tek dakika','sw',`aria-pressed="${G.step===1}"`)}${B('mins','Dakika sayıları','sw',`aria-pressed="${G.mins}"`)}</div>
+  <div class="row">${B('step','Tek tek dakika','sw',`aria-pressed="${G.step===1}"`)}${B('h24','24 saat','sw',`aria-pressed="${!!G.h24}"`)}${B('mins','Dakika sayıları','sw',`aria-pressed="${G.mins}"`)}</div>
   <div class="row">${ask?`<span>Yıldızlar ve seviyeler silinsin mi?</span>${B('wipe','Evet, sil')}${B('keep','Vazgeç')}`:B('place','Biraz biliyorum, seviyemi bul','link')+B('ask','İlerlemeyi sil','link')}</div>`;
  }else if(!r.q&&T==='basla'||r.intro){
   s=`<h2>Ne kadarını biliyorsun, bakalım</h2><p>Birkaç soruyla hangi dersten başlayacağını buluruz. Bilmediğin olursa hiç sorun değil.</p>${B('begin','Başla','go')}${B('skip','Vazgeç, ilk dersten başla','link')}`;
  }else if(r.end&&T==='basla'){
-  s=`<h2>${r.lvl}. seviye sana uygun: ${LV[r.lvl]}${r.lvl<3?' saatler':r.lvl===3?'ler':' dakikalar'}</h2>${B('les:'+r.lvl,'Bu seviyenin dersine başla','go')}${B('tab:oku','Dersi atla, sorulara geç')}`;
+  s=`<h2>${r.lvl}. seviye sana uygun: ${LN[r.lvl]}</h2>${B('les:'+r.lvl,'Bu seviyenin dersine başla','go')}${B('tab:oku','Dersi atla, sorulara geç')}`;
  }else if(r.end){
   const c=r.res.filter(Boolean).length;
-  s=`${levels(r)}<h2>${r.up?`${P.open}. ders açıldı!`:r.master&&r.lvl===4?'Bütün seviyeleri bitirdin!':'Tur bitti!'}</h2><div class="row">${r.res.map(star).join('')}</div>
-  <p>8 sorudan ${c} tanesini ilk denemede bildin.${!r.up&&r.lvl===P.open&&r.lvl<4?' Son 10 sorunun 8 tanesini bilince yeni ders açılır.':''}</p>
+  s=`${levels(r)}<h2>${r.up?`${P.open}. ders açıldı!`:r.master&&r.lvl===MAX?'Bütün seviyeleri bitirdin!':'Tur bitti!'}</h2><div class="row">${r.res.map(star).join('')}</div>
+  <p>8 sorudan ${c} tanesini ilk denemede bildin.${!r.up&&r.lvl===P.open&&r.lvl<MAX?' Son 10 sorunun 8 tanesini bilince yeni ders açılır.':''}</p>
   ${c<5?B('les:'+r.lvl,'Dersi bir daha izle'):''}${r.up?B('les:'+P.open,`${P.open}. derse geç: ${LN[P.open]}`,'go')+B('again','Bu seviyeyi tekrar oyna'):B('again','Yeni tur','go')}`;
  }else{
-  const q=r.q,set=q.kind.startsWith('set'),tot=8;
+  const q=r.q,set=q.kind.startsWith('set'),tot=T==='basla'?2*MAX:ROUND;
   s=(T==='basla'?'':levels(r))+`<div class="dots" role="img" aria-label="Soru ${Math.min(r.n+1,tot)} / ${tot}">${Array.from({length:tot},(_,i)=>`<span class="${i<r.res.length?(r.res[i]?'y':'n'):i===r.n?'c':''}"></span>`).join('')}</div>`;
-  if(set)s+=`<h2>${q.kind==='setw'?`Kolları “saat ${words(q.h,q.m)}” olacak şekilde çevir`:'Kolları bu saate getir'}</h2>${q.kind==='setd'?`<div class="lcd dig">${dig(q.h,q.m)}</div>`:''}${q.kind==='setw'&&q.h===12&&q.m===30?'<p>Yarım, on iki buçuk demektir.</p>':''}`;
-  else s+=`<h2>${q.kind==='word'?'Bu saat nasıl okunur?':q.kind==='key'?'Bu saati dijital yaz':'Dijital saatte hangisi yazar?'}</h2>`;
-  if(q.opts)s+=`<div class="opts">${q.opts.map((o,i)=>B('opt:'+i,q.kind==='word'?'Saat '+words(...o):dig(...o),(q.kind==='word'?'':'dig ')+(r.done&&same(o,[q.h,q.m])?'ok':r.bad.some(b=>same(b,o))?'no':''),r.done||r.bad.some(b=>same(b,o))?'disabled':'')).join('')}</div>`;
+  if(set)s+=`<h2>${q.kind==='setw'?`Kolları “saat ${words(q.h,q.m)}” olacak şekilde çevir`:'Kolları bu saate getir'}</h2>${q.kind==='setd'?`<div class="lcd dig">${dig(q.H??q.h,q.m,r.lvl)}</div>`:''}${q.kind==='setw'&&q.h===12&&q.m===30?'<p>Yarım, on iki buçuk demektir.</p>':''}`;
+  else s+=(q.kind==='word24'?`<div class="lcd dig">${dig(q.H,q.m,6)}</div>`:'')+`<h2>${q.H&&q.kind!=='word24'?period(q.H)+'. ':''}${q.kind.startsWith('word')?'Bu saat nasıl okunur?':q.kind==='key'?'Bu saati dijital yaz':'Dijital saatte hangisi yazar?'}</h2>`;
+  if(q.opts)s+=`<div class="opts">${q.opts.map((o,i)=>B('opt:'+i,q.kind.startsWith('word')?(q.H?period(q.H)+' ':'Saat ')+words(...o):dig(...o,r.lvl),(q.kind.startsWith('word')?'':'dig ')+(r.done&&same(o,q.ans)?'ok':r.bad.some(b=>same(b,o))?'no':''),r.done||r.bad.some(b=>same(b,o))?'disabled':'')).join('')}</div>`;
   if(q.kind==='key'){const y=r.typed,hh=y.slice(0,-2),mm=y.slice(-2);
-   s+=`<div class="lcd dig ${r.done?'ok':''}" style="font-size:72px">${r.done?dig(q.h,q.m):`<b>${hh||'–'}</b>:<i>${mm.padStart(2,'–')}</i>`}</div>`;
+   s+=`<div class="lcd dig ${r.done?'ok':''}" style="font-size:72px">${r.done?dig(...q.ans,r.lvl):`<b>${hh||'–'}</b>:<i>${mm.padStart(2,'–')}</i>`}</div>`;
    if(!r.done)s+=`<div class="keys">${[1,2,3,4,5,6,7,8,9,0].map(k=>B('key:'+k,k)).join('')}${B('del','Sil','','style="grid-column:span 2;font-size:19px"')}</div>`}
-  if(r.msg)s+=`<p class="note"><strong>${r.done?(r.right?'':'Birlikte bakalım. '):'İpucu: '}</strong>${r.msg}${r.done?` Saat ${dg(q)}, “${words(q.h,q.m)}”.`:''}</p>`;
+  if(r.msg)s+=`<p class="note"><strong>${r.done?(r.right?'':'Birlikte bakalım. '):'İpucu: '}</strong>${r.msg}${r.done?` Saat ${dg(q)}, “${q.H?period(q.H).toLocaleLowerCase('tr')+' ':''}${words(q.h,q.m)}”.`:''}</p>`;
   if(r.done)s+=B('next','Devam','go');
-  else if(set)s+=B('check','Kontrol et','go');
+  else if(set)s+=nudge()+B('check','Kontrol et','go');
   else if(q.kind==='key')s+=B('enter','Tamam','go',r.typed.length<3?'disabled style="opacity:.5"':'');
  }
  const f=document.activeElement?.id;$('panel').innerHTML=s;if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
  clock()}
-const dg=q=>q.h+':'+String(q.m).padStart(2,'0');
+const dg=q=>(q.H===undefined?q.h:p2(q.H))+':'+String(q.m).padStart(2,'0');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [a,v]=b.dataset.a.split(':'),r=box();
  if(a==='opt')return answer(r.q.opts[v]);
  if(a==='check')return answer(hm(r.t));
  if(a==='key'){if(r.typed.length<4)r.typed+=v;return draw()}
  if(a==='del'){r.typed=r.typed.slice(0,-1);return draw()}
  if(a==='enter'){const h=+r.typed.slice(0,-2),m=+r.typed.slice(-2);
-  if(h>23||m>59||!h&&r.typed.length<4){r.msg='Dakika en çok 59, saat en çok 12 olur. Bir daha yaz.';r.typed='';return draw()}
-  return answer([h%12||12,m])}
+  if(h>23||m>59||!h&&r.typed.length<4){r.msg=`Dakika en çok 59, saat en çok ${r.lvl===6?23:12} olur. Bir daha yaz.`;r.typed='';return draw()}
+  return answer(r.lvl===6?[h,m]:[h%12||12,m])}
  stop();
  if(a==='pick'){const q=stp(r),o=r.opts[v];if(o===q.pick[0])pass(r);else{r.bad.push(o);miss(r)}return}
  if(a==='fwd'){r.i++;if(r.i<LES[r.lvl].length)enter();else{r.i--;r.end=true;P.les=Math.max(P.les,r.lvl);P.open=Math.max(P.open,r.lvl);P.lvl=r.lvl;save();hop();draw()}return}
  if(a==='back'){r.i--;return enter()}
- if(a==='demo'){const q=stp(r),b=q.go[0]%12*60+q.go[1],c=mod(r.t,720);r.ok=true;r.msg='Böyle yapıyoruz.';draw();return move(r,c,b)}
+ if(a==='demo'){const q=stp(r),b=abs(r,q.go),c=r.lvl===6?r.t:mod(r.t,720);r.ok=true;r.msg='Böyle yapıyoruz.';draw();return move(r,c,b)}
  if(a==='voice'){G.voice=!G.voice;draw();if(G.voice)speak(stp(r).s);else synth.cancel();return}
+ if(a==='nud'){if(!canMove())return;turn('mh',(mod(r.t,60)+ +v)*6);if(G.tab==='ogren'&&!r.ok&&stp(r).go&&same(now(r),stp(r).go))pass(r);return}
  if(a==='prac')return start(v,r.lvl);
  if(a==='next')next();
  else if(a==='les')lesson(+v);
@@ -362,6 +419,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='skip')lesson(1);
  else if(a==='place'){G.r.basla={intro:true,t:610};G.tab='basla';draw()}
  else if(a==='step'){G.step=G.step===1?5:1;if(G.step===5)G.t=mod(Math.round(G.t/5)*5,1440);draw()}
+ else if(a==='h24'){G.h24=!G.h24;draw()}
  else if(a==='mins'){G.mins=!G.mins;draw()}
  else if(a==='ask'||a==='keep'){ask=a==='ask';draw()}
  else if(a==='wipe'){P={...P0,hist:{},weak:{}};save();G.r={};ask=false;lesson(1)}
