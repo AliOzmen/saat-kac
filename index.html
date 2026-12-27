@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Saat kaç?</title>
-<meta name="claude:search" content="Çocuklar için Türkçe saat öğretme oyunu. Çocuk büyük bir çalar saatin ibrelerini parmağıyla çevirir, dijital saati ve okunuşunu görür; sonra saati okuma ve saati kurma soruları çözer. Sıfırdan başlayan altı adım adım ders, tek tek dakikalar, 24 saatlik gösterim, ipuçları ve yıldızlar var. Learn to tell time, analog and digital clock game for kids.">
+<meta name="claude:search" content="Çocuklar için Türkçe saat öğretme oyunu. Çocuk büyük bir çalar saatin ibrelerini parmağıyla çevirir, dijital saati ve okunuşunu görür; sonra saati okuma ve saati kurma soruları çözer. Sıfırdan başlayan altı adım adım ders, tek tek dakikalar, 24 saatlik gösterim, konusu seçilen pratik modu, ipuçları ve yıldızlar var. Learn to tell time, analog and digital clock game for kids.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#ffd54a"><meta name="apple-mobile-web-app-title" content="Saat kaç?">
@@ -44,11 +44,14 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);mi
 .lcd{background:#fff;color:var(--dark);border-radius:24px;padding:16px 24px 8px;font-size:clamp(64px,10vw,116px);text-align:center}
 .note{background:var(--soft);border-radius:16px;padding:12px 16px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.two>*{flex:1}
+.two>*{flex:1}.tally{justify-content:space-between}.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.pick button{padding:8px 6px;font-size:17px}
+.fin::after{content:"";display:inline-block;width:5px;height:10px;margin-left:6px;border:solid #14804a;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-2px,-1px)}
+:root[data-theme=dark] .fin:not([aria-pressed=true])::after{border-color:#7fe0a5}
 .lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .lv button{padding:6px 2px;font-size:15px;background:var(--soft);color:var(--ink)}
 .lv button[aria-pressed=true]{background:#fff;color:var(--dark)}
-.lv button:disabled{opacity:.55}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fin:not([aria-pressed=true])::after{border-color:#7fe0a5}}
+:root[data-theme=dark] .sw[aria-pressed=true]{background:#ff7a5c;color:var(--dark)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sw[aria-pressed=true]{background:#ff7a5c;color:var(--dark)}}
 .dots{display:flex;gap:6px}.dots span{flex:1;height:10px;border-radius:9px;background:var(--soft)}
 .dots .y{background:#14804a}.dots .n{background:#e8702a}.dots .c{background:var(--ink)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -98,10 +101,11 @@ const p2=n=>String(n).padStart(2,'0'),dig=(h,m,l)=>`<b>${l===6?p2(h):h}</b>:<i>$
 /* ---- durum ---- */
 const LV=['','Tam','Yarım','Çeyrek','Beşer','Dakika','24 saat'],MAX=6,ALL=[1,2,3,4,5,6],POOL=[[],[0],[30,30,0],[15,45,15,45,30,0],[5,10,20,25,35,40,50,55,15,45,30,0],[...Array(60).keys()].filter(m=>m%5),[0,30,15,45,10,20,40,50,7,12,23,38,47,53]];
 const KEY='saat-kac-v1',ROUND=8;
-const P0={open:1,lvl:1,stars:0,les:0,hist:{},weak:{}};let P={...P0};
-try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')};if(P.placed&&!P.les)P.les=P.open;P.placed=false;
- /* önceki sürümde 4. seviyeyi bitirenlere 5. ders açık gelir */
- if(P.open===4&&(P.hist[4]||[]).length===10&&P.hist[4].filter(Boolean).length>=8)P.open=5}catch{}
+const P0={lvl:1,stars:0,done:{},at:null,pr:{lv:[1],k:'mix'},hist:{},weak:{}};let P={...P0};
+try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')};
+ /* eski kayıt: sırayla biten dersler tek sayıyla tutuluyordu */
+ const old=P.les??(P.placed?P.open:0);if(old){P.done={};for(let l=1;l<=old;l++)P.done[l]=true;P.pr={lv:Object.keys(P.done).map(Number),k:'mix'}}
+ delete P.les;delete P.open;delete P.placed;}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
 let G={tab:'ogren',voice:false,t:10*60+10,step:5,mins:true,r:{}},anim=0,ask=false;
 const box=()=>G.tab==='kesfet'?G:G.r[G.tab];
@@ -122,12 +126,14 @@ function options(h,m,l,kind,H){
  for(const o of c)if(out.length<4&&!out.some(x=>same(x,o))&&(kind==='digit'||POOL[l].includes(o[1])))out.push(o);
  return shuf(out)}
 function question(r){
+ if(r.mode==='pratik'){const v=P.pr.lv.length>1&&r.q?P.pr.lv.filter(l=>l!==r.lvl):P.pr.lv;r.lvl=v[R(v.length)]}
+ const md=r.mode==='pratik'?(P.pr.k==='mix'?['oku','kur'][R(2)]:P.pr.k):r.mode,n=r.mode==='pratik'?R(4):r.n;
  const l=r.lvl,old=r.q;let h,m;
  do{h=1+R(12);m=pickMin(l)}while(old&&old.h===h&&old.m===m);
  let kind;
- if(r.mode==='basla')kind=r.n%2?'setd':'digit';
- else if(r.mode==='oku')kind=['digit','word','key','word'][r.n%4];
- else kind=r.n%2&&l<6?'setw':'setd';
+ if(md==='basla')kind=n%2?'setd':'digit';
+ else if(md==='oku')kind=['digit','word','key','word'][n%4];
+ else kind=n%2&&l<6?'setw':'setd';
  if(l===6&&kind==='word')kind='word24';
  const H=l===6?(R(4)?13+R(10):6+R(6)):undefined;if(H)h=H%12||12;
  r.q={h,m,H,kind,opts:/^(digit|word)/.test(kind)?options(h,m,l,kind,H):null};
@@ -172,7 +178,7 @@ function answer(a){
   if(r.mode==='basla'||r.tries>1){r.done=true;r.right=false;r.msg=explain(q)}
   else{r.msg=hint(q,a);if(a[1]!==q.m)r.help=true;if(a[0]!==q.ans[0]&&!/^set|24$/.test(q.kind))r.zone=true}}
  if(r.done){const first=ok&&r.tries===0;r.res.push(first);
-  if(r.mode!=='basla'){const l=r.lvl;P.hist[l]=[...(P.hist[l]||[]),first].slice(-10);
+  if(r.mode!=='basla'){const l=r.lvl;if(r.mode!=='pratik')P.hist[l]=[...(P.hist[l]||[]),first].slice(-10);
    P.weak[q.m]=Math.max(0,Math.min(3,(P.weak[q.m]||0)+(first?-1:1)));if(first)P.stars++;save()}}
  draw();
  if(r.done&&!ok){const to=qt(q);move(r,to-q.m-(q.m?0:60),to)}}
@@ -180,11 +186,10 @@ function next(){
  const r=box();r.n++;
  if(r.mode==='basla'){
   const pair=r.res.slice(-2),fail=r.res.length%2===0&&pair.includes(false);
-  if(fail||r.n===2*MAX){r.end=true;P.open=Math.max(P.open,r.lvl);P.les=Math.max(P.les,r.lvl-1);P.lvl=r.lvl;save();return draw()}
+  if(fail||r.n===2*MAX){r.end=true;for(let l=1;l<r.lvl;l++)P.done[l]=true;P.lvl=r.lvl;save();return draw()}
   if(r.n%2===0)r.lvl++;
- }else if(r.n===ROUND){
-  r.end=true;const x=P.hist[r.lvl]||[];r.up=false;
-  if(x.length===10&&x.filter(Boolean).length>=8){r.master=true;if(P.open===r.lvl&&r.lvl<MAX){P.open++;r.up=P.les<P.open}}
+ }else if(r.n===ROUND&&r.mode!=='pratik'){
+  r.end=true;const x=P.hist[r.lvl]||[];r.master=x.length===10&&x.filter(Boolean).length>=8;
   save();if(r.res.filter(Boolean).length>=6)hop();return draw()}
  question(r);draw()}
 function move(o,a,b){
@@ -273,9 +278,9 @@ const A=1,LES=[null,[
 ]];
 const abs=(r,a)=>(r.lvl===6?a[0]:a[0]%12)*60+a[1],now=r=>r.lvl===6?[Math.floor(r.t/60),Math.floor(r.t%60)]:hm(r.t);
 const stp=r=>LES[r.lvl][r.i],waits=q=>q.go||q.tap||q.pick||q.spin;
-const nextLes=()=>Math.min(MAX,P.les+1,P.open),quizLvl=()=>Math.min(P.lvl,P.les);
-function lesson(l){G.tab='ogren';G.r.ogren={lvl:l,i:0};enter()}
-function enter(){const r=G.r.ogren,q=stp(r);Object.assign(r,{t:abs(r,q.t),ok:!waits(q),msg:'',spun:0,miss:0,bad:[],end:false});
+const resume=()=>P.at?lesson(...P.at):lesson(ALL.find(l=>!P.done[l])||1);
+function lesson(l,i=0){G.tab='ogren';G.r.ogren={lvl:l,i:LES[l][i]?i:0,skip:false};enter()}
+function enter(){const r=G.r.ogren,q=stp(r);P.at=[r.lvl,r.i];save();Object.assign(r,{t:abs(r,q.t),ok:!waits(q),msg:'',spun:0,miss:0,bad:[],end:false});
  if(q.pick)r.opts=shuf([...q.pick]);draw();speak(q.s)}
 function pass(r){r.ok=true;r.bad=[];r.msg=['Aferin!','Harika!','Çok güzel!'][r.i%3];hop();draw();speak(r.msg)}
 function miss(r){r.miss++;r.msg=stp(r).no;draw();speak(r.msg)}
@@ -286,8 +291,8 @@ let voice=null;const synth=window.speechSynthesis,findVoice=()=>{try{voice=synth
 findVoice();synth?.addEventListener?.('voiceschanged',()=>{const had=voice;findVoice();if(!had&&voice)draw()});
 function speak(x,force){if(!voice||!(G.voice||force))return;try{synth.cancel();const u=new SpeechSynthesisUtterance(x.replace(/(\d+):(\d+)/g,'$1 $2'));u.voice=voice;u.lang='tr-TR';u.rate=.9;synth.speak(u)}catch{}}
 function lessonPanel(r){
- const lv=`<div class="lv">${ALL.map(l=>B('les:'+l,LV[l],'',`aria-pressed="${l===r.lvl}" ${l>Math.max(P.open,1)?`disabled aria-label="${LN[l]}, kilitli"`:''}`)).join('')}</div>`;
- if(r.end)return lv+`<h2>${r.lvl}. dersi bitirdin!</h2><p>Şimdi öğrendiklerini sorularla deneyelim. Yanılırsan ipucu veririm.</p>${B('prac:kur','Saati kurarak dene','go')}${B('prac:oku','Saati okuyarak dene')}${B('les:'+r.lvl,'Dersi bir daha izle','link')}`;
+ const lv=`<div class="lv">${ALL.map(l=>B('les:'+l,LV[l],P.done[l]?'fin':'',`aria-pressed="${l===r.lvl}" aria-label="${LN[l]}${P.done[l]?', bitti':''}"`)).join('')}</div>`;
+ if(r.end)return lv+`<h2>${r.skip?`${r.lvl}. dersin sonuna geldin`:`${r.lvl}. dersi bitirdin!`}</h2><p>Şimdi öğrendiklerini sorularla deneyelim. Yanılırsan ipucu veririm.</p>${B('prac:kur','Saati kurarak dene','go')}${B('prac:oku','Saati okuyarak dene')}${r.lvl<MAX?B('les:'+(r.lvl+1),`Sonraki ders: ${LN[r.lvl+1]}`):''}${B('les:'+r.lvl,'Dersi bir daha izle','link')}`;
  const q=stp(r),n=LES[r.lvl].length;
  return lv+`<div class="dots" role="img" aria-label="Adım ${r.i+1} / ${n}">${LES[r.lvl].map((_,i)=>`<span class="${i<r.i?'y':i===r.i?'c':''}"></span>`).join('')}</div>
  ${q.d?'<div class="lcd dig" id="live"></div>':''}<h2 class="say">${q.s}</h2>${q.w?'<p class="note read" id="say"></p>':''}
@@ -295,7 +300,7 @@ function lessonPanel(r){
  ${r.ok?'':nudge()}
  ${r.msg?`<p class="note"><strong>${r.msg}</strong></p>`:''}
  ${r.ok?B('fwd',r.i<n-1?'Devam':'Dersi bitir','go'):q.go&&r.miss>1?B('demo','Bana göster'):''}
- <div class="row">${r.i?B('back','Geri','link'):''}${voice?B('voice','Sesli anlat','sw',`aria-pressed="${G.voice}"`):''}${r.lvl===1&&!r.i?B('place','Biraz biliyorum, seviyemi bul','link'):''}</div>`}
+ <div class="row">${r.i?B('back','Geri','link'):''}${r.ok?'':B('skipstep','Bu adımı atla','link')}${voice?B('voice','Sesli anlat','sw',`aria-pressed="${G.voice}"`):''}${r.lvl===1&&!r.i?B('place','Biraz biliyorum, seviyemi bul','link'):''}</div>`}
 /* ---- çizim: saat ---- */
 const at=(d,r)=>[200+r*Math.sin(d*Math.PI/180),235-r*Math.cos(d*Math.PI/180)],xy=(d,r)=>at(d,r).map(v=>v.toFixed(1));
 {let s=`<g aria-hidden="true"><path d="M95 372 62 424M305 372 338 424" stroke="#8f2f22" stroke-width="22" stroke-linecap="round"/>
@@ -313,7 +318,7 @@ const SKY=[[0,'#0d1440','#27306e'],[5,'#2b2f73','#e58a6d'],[7,'#5bb8ee','#ffe0a8
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
 const wedge=(a,b,r)=>`M200 235L${xy(a,r)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${xy(b,r)}Z`;
 function clock(){
- const o=box(),t=o.t,free=G.tab==='kesfet',six=o.lvl===6&&!o.gate,H=free||six&&G.tab==='ogren'?t/60:six&&o.q?o.q.H+.5:7;
+ const o=box(),t=o.t,free=G.tab==='kesfet',six=o.lvl===6,H=free||six&&G.tab==='ogren'?t/60:six&&o.q?o.q.H+.5:7;
  $('hh').setAttribute('transform',`rotate(${mod(t,720)/2} 200 235)`);$('mh').setAttribute('transform',`rotate(${mod(t,60)*6} 200 235)`);
  const [h,m]=hm(t);$('hh').setAttribute('aria-valuenow',h);$('mh').setAttribute('aria-valuenow',m);
  const L=G.tab==='ogren'?(o.end?{h:1,m:1}:stp(o)):null,vis=(i,v)=>$(i).style.display=v?'':'none';
@@ -353,13 +358,18 @@ C.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,Ar
 /* ---- çizim: panel ---- */
 const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.800 3.100 6.600 7.200 .9-5.300 4.900 1.400 7.100L12 17.800l-6.400 3.500L7 14.200 1.700 9.300l7.200-.9Z" fill="${on?'#ff7a1a':'none'}" stroke="${on?'#b84a00':'currentColor'}" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
 const B=(a,txt,cls='',more='')=>`<button id="b-${a.replace(/\W/g,'-')}" data-a="${a}" class="${cls}" ${more}>${txt}</button>`;
-const levels=r=>`<div class="lv">${ALL.map(l=>B('lvl:'+l,LV[l],'',`aria-pressed="${l===r.lvl}" ${l>Math.min(P.open,P.les)?'disabled aria-label="'+LV[l]+', kilitli"':''}`)).join('')}</div>`;
+const KIND=[['mix','Karışık'],['oku','Saati oku'],['kur','Saati kur']];
+function pracPanel(r){const c=(r.res||[]).filter(Boolean).length;
+ return (r.end&&r.res.length?`<h2>Güzel çalıştın!</h2><p>${r.res.length} sorudan ${c} tanesini ilk denemede bildin. Bir daha çalışmak istersen konuları seç.</p>`:`<h2>Ne çalışmak istersin?</h2><p>İstediğin konuları seç. Sorular sen bitirene kadar gelir.</p>`)
+ +`<div class="pick">${ALL.map(l=>B('pl:'+l,LN[l],'sw',`aria-pressed="${P.pr.lv.includes(l)}"`)).join('')}</div>
+ <div class="pick k3">${KIND.map(([k,n])=>B('pk:'+k,n,'sw',`aria-pressed="${P.pr.k===k}"`)).join('')}</div>${B('goprac','Başla','go')}`}
+const levels=r=>`<div class="lv">${ALL.map(l=>B('lvl:'+l,LV[l],'',`aria-pressed="${l===r.lvl}"`)).join('')}</div>`;
 function draw(){
- const T=G.tab;$('nav').innerHTML=[['ogren','Öğren'],['oku','Saati oku'],['kur','Saati kur'],['kesfet','Keşfet']].map(([k,n])=>B('tab:'+k,n,'',`aria-current="${k===T}"`)).join('');
+ const T=G.tab;$('nav').innerHTML=[['ogren','Öğren'],['oku','Saati oku'],['kur','Saati kur'],['pratik','Pratik'],['kesfet','Keşfet']].map(([k,n])=>B('tab:'+k,n,'',`aria-current="${k===T}"`)).join('');
  $('stars').innerHTML=star(1)+P.stars;
  let s='';const r=box();
  if(T==='ogren')s=lessonPanel(r);
- else if(r.gate)s=`<h2>Önce ilk dersi bitirelim</h2><p>Derste akrebi ve yelkovanı tanıyacaksın. Sonra soruları kolayca çözersin.</p>${B('tab:ogren','Derse git','go')}`;
+ else if(T==='pratik'&&(r.setup||r.end))s=pracPanel(r);
  else if(T==='kesfet'){
   s=`<div class="lcd dig" id="live"></div><h2 id="say"></h2><p id="day"></p>
   <p class="note">Kırmızı kısa kol <strong>akrep</strong>, saati gösterir. Mavi uzun kol <strong>yelkovan</strong>, dakikayı gösterir. İkisini de parmağınla çevirebilirsin.</p>
@@ -371,12 +381,12 @@ function draw(){
   s=`<h2>${r.lvl}. seviye sana uygun: ${LN[r.lvl]}</h2>${B('les:'+r.lvl,'Bu seviyenin dersine başla','go')}${B('tab:oku','Dersi atla, sorulara geç')}`;
  }else if(r.end){
   const c=r.res.filter(Boolean).length;
-  s=`${levels(r)}<h2>${r.up?`${P.open}. ders açıldı!`:r.master&&r.lvl===MAX?'Bütün seviyeleri bitirdin!':'Tur bitti!'}</h2><div class="row">${r.res.map(star).join('')}</div>
-  <p>8 sorudan ${c} tanesini ilk denemede bildin.${!r.up&&r.lvl===P.open&&r.lvl<MAX?' Son 10 sorunun 8 tanesini bilince yeni ders açılır.':''}</p>
-  ${c<5?B('les:'+r.lvl,'Dersi bir daha izle'):''}${r.up?B('les:'+P.open,`${P.open}. derse geç: ${LN[P.open]}`,'go')+B('again','Bu seviyeyi tekrar oyna'):B('again','Yeni tur','go')}`;
+  s=`${levels(r)}<h2>${r.master?'Bu konuyu öğrendin!':'Tur bitti!'}</h2><div class="row">${r.res.map(star).join('')}</div>
+  <p>8 sorudan ${c} tanesini ilk denemede bildin.</p>
+  ${c<5?B('les:'+r.lvl,'Dersi bir daha izle'):''}${r.master&&r.lvl<MAX?B('les:'+(r.lvl+1),`Sonraki ders: ${LN[r.lvl+1]}`,'go')+B('again','Bu konudan yeni tur'):B('again','Yeni tur','go')+(r.lvl<MAX?B('les:'+(r.lvl+1),`Sonraki ders: ${LN[r.lvl+1]}`):'')}`;
  }else{
   const q=r.q,set=q.kind.startsWith('set'),tot=T==='basla'?2*MAX:ROUND;
-  s=(T==='basla'?'':levels(r))+`<div class="dots" role="img" aria-label="Soru ${Math.min(r.n+1,tot)} / ${tot}">${Array.from({length:tot},(_,i)=>`<span class="${i<r.res.length?(r.res[i]?'y':'n'):i===r.n?'c':''}"></span>`).join('')}</div>`;
+  s=T==='pratik'?`<div class="row tally"><strong>${LN[r.lvl]}</strong><span>${r.res.length} soru, ${r.res.filter(Boolean).length} doğru</span>${B('stopprac','Bitir')}</div>`:(T==='basla'?'':levels(r))+`<div class="dots" role="img" aria-label="Soru ${Math.min(r.n+1,tot)} / ${tot}">${Array.from({length:tot},(_,i)=>`<span class="${i<r.res.length?(r.res[i]?'y':'n'):i===r.n?'c':''}"></span>`).join('')}</div>`;
   if(set)s+=`<h2>${q.kind==='setw'?`Kolları “saat ${words(q.h,q.m)}” olacak şekilde çevir`:'Kolları bu saate getir'}</h2>${q.kind==='setd'?`<div class="lcd dig">${dig(q.H??q.h,q.m,r.lvl)}</div>`:''}${q.kind==='setw'&&q.h===12&&q.m===30?'<p>Yarım, on iki buçuk demektir.</p>':''}`;
   else s+=(q.kind==='word24'?`<div class="lcd dig">${dig(q.H,q.m,6)}</div>`:'')+`<h2>${q.H&&q.kind!=='word24'?period(q.H)+'. ':''}${q.kind.startsWith('word')?'Bu saat nasıl okunur?':q.kind==='key'?'Bu saati dijital yaz':'Dijital saatte hangisi yazar?'}</h2>`;
   if(q.opts)s+=`<div class="opts">${q.opts.map((o,i)=>B('opt:'+i,q.kind.startsWith('word')?(q.H?period(q.H)+' ':'Saat ')+words(...o):dig(...o,r.lvl),(q.kind.startsWith('word')?'':'dig ')+(r.done&&same(o,q.ans)?'ok':r.bad.some(b=>same(b,o))?'no':''),r.done||r.bad.some(b=>same(b,o))?'disabled':'')).join('')}</div>`;
@@ -387,6 +397,7 @@ function draw(){
   if(r.done)s+=B('next','Devam','go');
   else if(set)s+=nudge()+B('check','Kontrol et','go');
   else if(q.kind==='key')s+=B('enter','Tamam','go',r.typed.length<3?'disabled style="opacity:.5"':'');
+  if(!r.done&&T!=='basla')s+=`<div class="row">${B('skipq','Bu soruyu geç','link')}</div>`;
  }
  const f=document.activeElement?.id;$('panel').innerHTML=s;if(f&&$(f)&&document.activeElement!==$(f))$(f).focus({preventScroll:true});
  clock()}
@@ -401,18 +412,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   return answer(r.lvl===6?[h,m]:[h%12||12,m])}
  stop();
  if(a==='pick'){const q=stp(r),o=r.opts[v];if(o===q.pick[0])pass(r);else{r.bad.push(o);miss(r)}return}
- if(a==='fwd'){r.i++;if(r.i<LES[r.lvl].length)enter();else{r.i--;r.end=true;P.les=Math.max(P.les,r.lvl);P.open=Math.max(P.open,r.lvl);P.lvl=r.lvl;save();hop();draw()}return}
+ if(a==='skipstep')r.skip=true;
+ if(a==='fwd'||a==='skipstep'){r.i++;if(r.i<LES[r.lvl].length)enter();else{r.i--;r.end=true;P.at=null;if(!r.skip){P.done[r.lvl]=true;if(!P.pr.lv.includes(r.lvl))P.pr.lv.push(r.lvl);hop()}P.lvl=r.lvl;save();draw()}return}
  if(a==='back'){r.i--;return enter()}
  if(a==='demo'){const q=stp(r),b=abs(r,q.go),c=r.lvl===6?r.t:mod(r.t,720);r.ok=true;r.msg='Böyle yapıyoruz.';draw();return move(r,c,b)}
  if(a==='voice'){G.voice=!G.voice;draw();if(G.voice)speak(stp(r).s);else synth.cancel();return}
  if(a==='nud'){if(!canMove())return;turn('mh',(mod(r.t,60)+ +v)*6);if(G.tab==='ogren'&&!r.ok&&stp(r).go&&same(now(r),stp(r).go))pass(r);return}
  if(a==='prac')return start(v,r.lvl);
+ if(a==='pl'){const l=+v,x=P.pr.lv;P.pr.lv=x.includes(l)?x.length>1?x.filter(y=>y!==l):x:[...x,l].sort();save();return draw()}
+ if(a==='pk'){P.pr.k=v;save();return draw()}
+ if(a==='goprac')return start('pratik',P.pr.lv[0]);
+ if(a==='stopprac'){r.end=true;return draw()}
+ if(a==='skipq'){question(r);return draw()}
  if(a==='next')next();
  else if(a==='les')lesson(+v);
- else if(a==='tab'){if(v==='ogren'){if(G.r.ogren&&!G.r.ogren.end){G.tab=v;draw()}else lesson(nextLes())}
-  else if(G.tab==='basla'&&r.end&&v==='oku'){P.les=Math.max(P.les,P.lvl);save();start(v,P.lvl)}
-  else if(v!=='kesfet'&&v!=='basla'&&P.les<1){G.tab=v;G.r[v]={gate:true,t:480,lvl:1};draw()}
-  else if(v!=='kesfet'&&(!G.r[v]||G.r[v].end||G.r[v].gate||G.r[v].lvl!==quizLvl()))start(v,quizLvl());else{G.tab=v;ask=false;draw()}}
+ else if(a==='tab'){if(v==='ogren'){if(G.r.ogren&&!G.r.ogren.end){G.tab=v;draw()}else resume()}
+  else if(v==='pratik'){if(!G.r[v]||G.r[v].end)G.r[v]={setup:true,t:610};G.tab=v;draw()}
+  else if(v!=='kesfet'&&(!G.r[v]||G.r[v].end||G.r[v].lvl!==P.lvl))start(v,P.lvl);else{G.tab=v;ask=false;draw()}}
  else if(a==='lvl'){if(r.lvl!==+v||r.end){P.lvl=+v;save();start(G.tab,P.lvl)}}
  else if(a==='again')start(G.tab,r.lvl);
  else if(a==='begin')start('basla',1);
@@ -422,9 +438,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='h24'){G.h24=!G.h24;draw()}
  else if(a==='mins'){G.mins=!G.mins;draw()}
  else if(a==='ask'||a==='keep'){ask=a==='ask';draw()}
- else if(a==='wipe'){P={...P0,hist:{},weak:{}};save();G.r={};ask=false;lesson(1)}
+ else if(a==='wipe'){P={...P0,done:{},pr:{lv:[1],k:'mix'},hist:{},weak:{}};save();G.r={};ask=false;lesson(1)}
 });
-const boot=d=>{if(d&&d.G)G=d.G;if(G.r[G.tab]||G.tab==='kesfet')draw();else lesson(nextLes())},hot=window.claude?.hot;
+const boot=d=>{if(d&&d.G)G=d.G;if(G.r[G.tab]||G.tab==='kesfet')draw();else resume()},hot=window.claude?.hot;
 hot?.snapshot?.(()=>({G}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
 /* internetsiz çalışma: yalnızca sayfa kendi adresinde açıldığında */
